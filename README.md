@@ -116,13 +116,48 @@ https://docs.ultralytics.com/quickstart/
 
 ## Model Usage
 
+
+This project uses **YOLO11x** (Ultralytics, pretrained on COCO) for vehicle detection, with **BoT-SORT** tracking and a custom line-crossing counter on top.
+
+### Installation
+
+```bash
+pip install -U ultralytics lap
+```
+
+`lap` is needed by the tracker. A GPU is strongly recommended: YOLO11x at an input size of 1280 is slow on CPU.
+
+### Settings used in this project
+
+| Setting | Value | Why |
+|---|---|---|
+| Model | `yolo11x.pt` (fallback: `yolov8x.pt`) | The extra-large model finds small, distant and partly hidden vehicles much better than the nano model |
+| `imgsz` | `1280` | Distant vehicles are only a few pixels wide at 640. Use `1920` for very small vehicles if GPU memory allows |
+| `conf` (tracking) | `0.10` | Kept low on purpose. The tracker and clean-up step decide what is real, so weak but genuine vehicles are not discarded early |
+| `conf` (plain detection) | `0.25` | Cleaner pictures when you only want to look at detections |
+| `iou` (NMS) | `0.7` | High value so vehicles packed close together are not merged into one |
+| `agnostic_nms` | `True` | Stops one vehicle being boxed twice, for example as both "car" and "truck" |
+| `classes` | car, motorcycle, bus, truck, bicycle | Only vehicle classes are kept. Ids are looked up from `model.names`, not hard-coded |
+
 ### Load the YOLO11x Model
 
 ```python
+import torch
 from ultralytics import YOLO
 
-# Load pretrained YOLO11x weights
-model = YOLO("yolo11x.pt")
+device = 0 if torch.cuda.is_available() else "cpu"
+use_half = device != "cpu"          # half precision is only supported on GPU
+
+# Load pretrained YOLO11x weights (downloaded automatically on first use)
+try:
+    model = YOLO("yolo11x.pt")
+except Exception:
+    model = YOLO("yolov8x.pt")      # fallback if the download fails
+
+# Keep only vehicle classes. Ids are read from the model so nothing is hard-coded.
+VEHICLE_NAMES = {"car", "motorcycle", "bus", "truck", "bicycle"}
+vehicle_ids = {i: n for i, n in model.names.items() if n in VEHICLE_NAMES}
+print(vehicle_ids)   # COCO: {1: 'bicycle', 2: 'car', 3: 'motorcycle', 5: 'bus', 7: 'truck'}
 ```
 
 ### Run Object Detection on an Image
@@ -130,24 +165,188 @@ model = YOLO("yolo11x.pt")
 ```python
 results = model.predict(
     source="input.jpg",
-    imgsz=640,
+    imgsz=1280,
     conf=0.25,
-    save=True
+    iou=0.7,
+    agnostic_nms=True,
+    classes=list(vehicle_ids),
+    half=use_half,
+    device=device,
+    save=True,          # annotated image goes to runs/detect/predict*/
 )
+
+# Read the detections
+for box in results[0].boxes:
+    name = model.names[int(box.cls)]
+    x1, y1, x2, y2 = box.xyxy[0].tolist()
+    print(f"{name:12s} conf={float(box.conf):.2f}  box=({x1:.0f}, {y1:.0f}, {x2:.0f}, {y2:.0f})")
 ```
 
 ### Run Detection on a Video
 
 ```python
-results = model.predict(
+# stream=True processes the video frame by frame without holding every result in memory.
+# With stream=True the results are a generator, so it has to be iterated for the work (and the saving) to happen.
+for result in model.predict(
     source="input_video.mp4",
-    imgsz=640,
+    imgsz=1280,
     conf=0.25,
-    save=True
-)
+    iou=0.7,
+    agnostic_nms=True,
+    classes=list(vehicle_ids),
+    half=use_half,
+    device=device,
+    stream=True,
+    save=True,          # annotated video goes to runs/detect/predict*/
+):
+    pass
 ```
 
+Plain detection treats every frame on its own. To give each vehicle an ID and count it, use tracking below.
+
+### Track and Count Vehicles in a Video
+
+Counting works in two stages. First the video is run through the tracker and every track is recorded. Then `build_vehicles` (from `counting_logic.py`, which is Step 4 of the notebook) cleans the tracks up and counts line crossings. It:
+
+- removes flicker and low-confidence ghost detections,
+- re-joins tracks that the tracker broke and re-labelled, so no vehicle is counted twice or missed at the line,
+- picks each vehicle's class by confidence-weighted vote,
+- tests the full path between frames against the line, so fast vehicles cannot skip it and a vehicle wobbling on the line is not counted twice.
+
+**1. Tracker configuration** (same keys as the stock Ultralytics YAML, tuned for traffic):
+
+```python
+import yaml
+
+tracker_cfg = dict(
+    tracker_type="botsort",        # or "bytetrack" (then drop the four botsort-only keys below)
+    track_high_thresh=0.30,
+    track_low_thresh=0.10,
+    new_track_thresh=0.35,
+    track_buffer=60,               # frames a hidden vehicle is remembered (60 = 2 s at 30 fps)
+    match_thresh=0.8,
+    fuse_score=True,
+    gmc_method="sparseOptFlow",    # camera-motion compensation, helps with a shaky camera
+    proximity_thresh=0.5,
+    appearance_thresh=0.8,
+    with_reid=False,
+    model="auto",
+)
+with open("botsort_vehicles.yaml", "w") as f:
+    yaml.safe_dump(tracker_cfg, f)
+```
+
+**2. Run tracking and record every track:**
+
+```python
+import cv2
+from collections import defaultdict
+
+video_path = "input_video.mp4"
+
+cap = cv2.VideoCapture(video_path)
+width = int(cap.get(cv2.CAP_PROP_FRAME_WIDTH))
+height = int(cap.get(cv2.CAP_PROP_FRAME_HEIGHT))
+fps = cap.get(cv2.CAP_PROP_FPS) or 25.0
+cap.release()
+
+tracks = defaultdict(lambda: {"frames": [], "pts": [], "boxes": [], "conf": [], "cls": []})
+
+stream = model.track(
+    source=video_path,
+    stream=True,
+    persist=True,
+    tracker="botsort_vehicles.yaml",
+    classes=list(vehicle_ids),
+    conf=0.10,
+    iou=0.7,
+    imgsz=1280,
+    agnostic_nms=True,
+    half=use_half,
+    device=device,
+    verbose=False,
+)
+
+for frame_no, result in enumerate(stream):
+    boxes = result.boxes
+    if boxes is None or boxes.id is None or len(boxes) == 0:
+        continue
+    for (x1, y1, x2, y2), tid, conf, cls in zip(
+        boxes.xyxy.cpu().numpy(),
+        boxes.id.cpu().numpy().astype(int),
+        boxes.conf.cpu().numpy(),
+        boxes.cls.cpu().numpy().astype(int),
+    ):
+        t = tracks[int(tid)]
+        t["frames"].append(frame_no)
+        t["pts"].append(((float(x1) + float(x2)) / 2.0, float(y2)))   # bottom-centre = where the wheels meet the road
+        t["boxes"].append((float(x1), float(y1), float(x2), float(y2)))
+        t["conf"].append(float(conf))
+        t["cls"].append(vehicle_ids[int(cls)])
+```
+
+**3. Clean up the tracks and count line crossings:**
+
+```python
+from collections import Counter
+from counting_logic import build_vehicles
+
+# Counting line as two (x, y) points, as fractions of the frame, left to right.
+# "down" means the vehicle moved from above the line to below it.
+LINE_START, LINE_END = (0.0, 0.6), (1.0, 0.6)
+line_a = (LINE_START[0] * width, LINE_START[1] * height)
+line_b = (LINE_END[0] * width, LINE_END[1] * height)
+
+vehicles = build_vehicles(
+    tracks, line_a, line_b,
+    min_frames=5,        # must appear in at least 5 frames...
+    min_peak_conf=0.35,  # ...and be detected with at least 0.35 confidence once, otherwise it is treated as noise
+    max_gap=45,          # longest "lost" period (in frames) bridged when re-joining a broken track
+    tolerance=0.9,       # how far, relative to vehicle size, a re-appearing vehicle may be from where it is expected
+)
+counted = [v for v in vehicles if v["crossing"]]
+
+print("Raw tracker IDs:               ", len(tracks))
+print("Real vehicles after clean-up:  ", len(vehicles))
+print("Vehicles that crossed the line:", len(counted))
+for name, n in Counter(v["class"] for v in counted).items():
+    print(f"  {name:12s} {n}")
+for direction, n in Counter(v["crossing"]["direction"] for v in counted).items():
+    print(f"  {direction:12s} {n}")
+```
+
+The annotated video, per-vehicle CSV, a photo sheet of every counted vehicle, and heat maps are produced by Steps 7 and 8 of `Vehicle_Detection_Upgraded.ipynb`.
+
 ### Train on a Custom Dataset
+
+The stock model only knows the 80 COCO objects, so vehicles such as auto-rickshaws, tuk-tuks or tractors are mislabelled or missed. Fine-tuning on your own labelled frames is the fix.
+
+**`data.yaml`**
+
+```yaml
+path: dataset                # dataset root
+train: images/train
+val: images/val
+names:
+  0: car
+  1: motorcycle
+  2: bus
+  3: truck
+  4: bicycle
+  5: auto_rickshaw          # add your own classes here
+```
+
+**Dataset layout** (YOLO format, one `.txt` per image with lines `class x_center y_center width height`, all normalised):
+
+```
+dataset/
+├── images/train/*.jpg
+├── images/val/*.jpg
+├── labels/train/*.txt
+└── labels/val/*.txt
+```
+
+**Training**
 
 ```python
 from ultralytics import YOLO
@@ -157,12 +356,26 @@ model = YOLO("yolo11x.pt")
 results = model.train(
     data="data.yaml",
     epochs=100,
-    imgsz=640,
-    batch=8
+    imgsz=960,        # larger than 640 so small vehicles stay visible
+    batch=4,          # YOLO11x at 960 is memory hungry: adjust to your GPU, or use batch=-1 to pick automatically
+    patience=20,      # stop early if validation stops improving
+    project="runs",
+    name="vehicles",
 )
 ```
 
-*Adjust batch size according to available GPU memory.*
+*Adjust batch size according to available GPU memory.* If you run out of memory, lower `batch` or `imgsz`, or start from `yolo11l.pt` or `yolo11m.pt` instead.
+
+**Using the trained weights**
+
+```python
+model = YOLO("runs/vehicles/weights/best.pt")
+
+# A custom model's classes are all vehicles, so no name filtering is needed
+vehicle_ids = dict(model.names)
+```
+
+Then run the detection and tracking code above unchanged. Frames taken from a single video look alike, so validation scores on that same video will be higher than on a new one. Test on a different clip before quoting accuracy.
 
 ---
 

@@ -481,9 +481,11 @@ YOLO11x-Ultralytics-YOLO11-extra-large-variant/
 Urban & Regional Planner | Geospatial Analytics | GIS | Remote Sensing |
 Deep Learning | Computer Vision
 
-GitHub: YOUR_GITHUB_LINK
+GitHub: (https://github.com/nbhvmondal-source)
 
-Portfolio: YOUR_PORTFOLIO_LINK
+Portfolio: (https://nbhvmondal-source.github.io/workportfolio/)
+
+LinkedIn: (https://www.linkedin.com/in/anubhav-mondal-a76937204/)
 
 ---
 

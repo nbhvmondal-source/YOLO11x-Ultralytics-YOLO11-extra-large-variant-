@@ -75,10 +75,6 @@ YOLO11 detection documentation.*
 
 ![Object Detection](assets/images/heatmaps_video.png)
 
-### 3. Video Demonstration
-
-[▶ Watch YOLO11x Detection Demo](https://github.com/nbhvmondal-source/YOLO11x-Ultralytics-YOLO11-extra-large-variant-/issues/1#issue-7125010105)
-
 ## Model Evaluation & Visual Results
 
 ### 1. Input Images vs. Ground Truth vs. YOLO11x Predictions

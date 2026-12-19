@@ -77,7 +77,7 @@ YOLO11 detection documentation.*
 
 ### 3. Video Demonstration
 
-[▶ Watch YOLO11x Detection Demo](./assets/videos/vehicle_count_output_trim2.mp4)
+[▶ Watch YOLO11x Detection Demo](https://github.com/nbhvmondal-source/YOLO11x-Ultralytics-YOLO11-extra-large-variant-/issues/1#issue-7125010105)
 
 ## Model Evaluation & Visual Results
 

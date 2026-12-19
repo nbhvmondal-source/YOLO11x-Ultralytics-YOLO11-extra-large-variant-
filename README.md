@@ -77,7 +77,6 @@ The benchmark above describes the stock model. This project runs it with differe
 | Fallback model | `yolov8x.pt`, used only if `yolo11x.pt` cannot be downloaded |
 | Optional fine-tuning | Custom weights trained on labelled frames from your own video, for vehicle types COCO does not have (for example auto-rickshaws) |
 
-*The COCO mAP of 54.7 covers all 80 COCO classes and is not an accuracy figure for vehicle counting on your footage. For that, use the validation steps in `Vehicle_Detection_Upgraded.ipynb`: Step 10 for detection metrics and Step 11 for count accuracy.*
 
 ---
 

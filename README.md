@@ -121,7 +121,7 @@ The benchmark above describes the stock model. This project runs it with differe
 
 ### 2. Demonstration
 
-![Demonstration](assets/images/vehicle_cout_outout_trim2.mp4)
+![Demonstration](assets/images/vehicle_count_output_trim3.mp4)
 
 ## Model Evaluation & Visual Results
 

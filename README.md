@@ -73,7 +73,7 @@ YOLO11 detection documentation.*
 
 ### 1. Object Detection
 
-![Object Detection](assets/detection-demo.jpg)
+![Object Detection](assets/heatmaps_video.png)
 
 ### 3. Video Demonstration
 

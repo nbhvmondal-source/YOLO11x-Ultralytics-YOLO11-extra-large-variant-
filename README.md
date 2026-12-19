@@ -19,53 +19,97 @@
 
 ## Overview
 
-**YOLO11x** is the extra-large (X) variant of the
-Ultralytics YOLO11 object detection model family.
+# Vehicle Detection and Counting with YOLO11x
 
-Built for high-capacity visual recognition tasks,
-YOLO11x provides an advanced deep learning approach
-for detecting and localizing multiple objects in
-images and video streams.
+**YOLO11x** is the extra-large (X) variant of the Ultralytics YOLO11 object detection model family.
 
-As the largest standard detection variant in the
-YOLO11 family, it offers strong detection performance
-at the cost of greater computational requirements.
+Built for high-capacity visual recognition tasks, YOLO11x provides an advanced deep learning approach for detecting and localizing multiple objects in images and video streams. As the largest standard detection variant in the YOLO11 family, it offers strong detection performance at the cost of greater computational requirements, so a GPU is recommended.
 
-This repository provides an organized reference for
-the YOLO11x model, including model information,
-installation, inference examples and demonstration
-results.
+This repository applies YOLO11x to **traffic video**. On top of the detector it adds multi-object tracking (BoT-SORT or ByteTrack) and a counting pipeline that:
+
+- detects cars, motorcycles, buses, trucks and bicycles at high resolution,
+- assigns each vehicle a persistent ID and repairs tracks the tracker loses or re-labels,
+- counts vehicles crossing a line, by class and by direction,
+- produces an annotated video, a per-vehicle CSV, a photo sheet of every counted vehicle and heat maps.
+
+Accuracy depends on the footage: night scenes, glare, heavy occlusion and vehicle types missing from COCO (such as auto-rickshaws) will cause errors. The repository therefore includes tools to **measure** accuracy on your own video and to fine-tune the model when needed, instead of assuming a number.
+
+It also serves as an organized reference for the model, including model information, installation, inference and tracking examples, validation, custom training, and example outputs.
 
 ---
 
 ## Model Specifications
 
+### Base model (official benchmark)
+
 | Specification | Details |
 |---|---|
 | Model | YOLO11x |
+| Weights file | `yolo11x.pt` (downloaded automatically by Ultralytics on first use) |
 | Framework | Ultralytics |
-| Architecture family | YOLO11 |
+| Architecture family | YOLO11 (released 10 September 2024) |
 | Model variant | Extra-Large (X) |
 | Primary task | Object Detection |
+| Pretraining dataset | COCO (80 classes) |
 | Parameters | 56.9 Million |
-| FLOPs | 195.3 Billion |
+| FLOPs | 194.9 Billion |
 | Benchmark input size | 640 × 640 |
-| COCO mAP50-95 | 54.7 |
+| COCO mAP50-95 (val2017) | 54.7 |
+| Speed, CPU (ONNX) | 462.8 ± 6.7 ms per image |
+| Speed, T4 GPU (TensorRT10) | 11.3 ± 0.2 ms per image |
+| License | AGPL-3.0 (an Ultralytics Enterprise License is available for commercial use) |
 
-*Benchmark figures are from the official Ultralytics
-YOLO11 detection documentation.*
+*Benchmark figures are from the official Ultralytics YOLO11 detection documentation. They are single-model, single-scale results on COCO val2017 at 640 × 640, and speeds were measured on an Amazon EC2 P4d instance.*
+
+### Configuration used in this project
+
+The benchmark above describes the stock model. This project runs it with different settings, so its speed and accuracy will differ from the table.
+
+| Specification | Details |
+|---|---|
+| Inference input size | 1280 (the benchmark uses 640). FLOPs and latency grow with input size, so expect it to run noticeably slower than the benchmark speeds |
+| Detector confidence (tracking) | 0.10 |
+| Detector confidence (plain detection / draft labels) | 0.25 |
+| NMS IoU | 0.7, class-agnostic |
+| Vehicle classes | car, motorcycle, bus, truck, bicycle (COCO classes 2, 3, 5, 7 and 1) |
+| Tracker | BoT-SORT (ByteTrack optional), track buffer of 60 frames |
+| Post-processing | Track stitching, class voting and line-crossing counter (`counting_logic.py`) |
+| Fallback model | `yolov8x.pt`, used only if `yolo11x.pt` cannot be downloaded |
+| Optional fine-tuning | Custom weights trained on labelled frames from your own video, for vehicle types COCO does not have (for example auto-rickshaws) |
+
+*The COCO mAP of 54.7 covers all 80 COCO classes and is not an accuracy figure for vehicle counting on your footage. For that, use the validation steps in `Vehicle_Detection_Upgraded.ipynb`: Step 10 for detection metrics and Step 11 for count accuracy.*
 
 ---
 
 ## Key Features
 
-- Extra-large YOLO11 model variant.
-- Deep learning-based object detection.
-- Multi-object localization using bounding boxes.
-- Image and video inference.
-- Custom dataset training and validation.
-- Python API and command-line support.
-- Export options for different deployment workflows.
+
+**Detection**
+- Extra-large YOLO11 model (`yolo11x.pt`) with an automatic YOLOv8x fallback, so the pipeline still runs if the download fails.
+- Deep learning-based multi-object detection with bounding boxes for cars, motorcycles, buses, trucks and bicycles.
+- High-resolution inference (1280 px) with a low detector confidence floor, so small, distant and partly hidden vehicles are not dropped early.
+- Class-agnostic NMS, so one vehicle is not boxed twice under two different classes.
+- Image and video inference using the Python API.
+
+**Tracking and counting**
+- Multi-object tracking with BoT-SORT (handles a shaky camera) or ByteTrack, using a configuration tuned for traffic.
+- Track stitching that re-joins tracks the tracker lost and re-labelled, which prevents double counts and missed counts at the line.
+- Confidence-weighted class voting, so a vehicle that flickers between "car" and "truck" gets a single final class.
+- Noise filtering that removes one-frame flickers and low-confidence ghost detections.
+- Line-crossing counter with direction (up / down), per-class totals and a configurable counting line at any angle. It tests the full path between frames, so fast vehicles cannot skip the line.
+
+**Outputs**
+- Annotated video with vehicle IDs, motion trails and a live counter.
+- Per-vehicle CSV with class, direction, frame and timestamp.
+- Photo sheet of every counted vehicle, for a quick visual check of the count.
+- Heat maps showing where vehicles drive, overall and per class.
+
+**Evaluation and improvement**
+- Draft YOLO labels generated for sample frames, so you correct them instead of labelling from scratch.
+- Detection validation with precision, recall, F1, AP50, a confusion matrix, precision-recall curves and sample predictions.
+- Count accuracy checked against your own manual count or a review of the photo sheet, so accuracy is measured on your video rather than assumed.
+- Custom dataset training and validation, to teach the model vehicle types COCO does not include, such as auto-rickshaws.
+- Inherited from Ultralytics: command-line support and export to deployment formats such as ONNX (not used in the notebook, but available).
 
 ---
 
@@ -405,9 +449,6 @@ YOLO11x-Ultralytics-YOLO11-extra-large-variant/
 │   ├── counted_vehicles_026.png
 │   ├── counted_vehicles_036.png
 │   └── heatmaps_video.png
-│
-├── assets/videos
-│   └── vehicle_count_output - Trim2.mp4
 │
 │
 ├── README.md

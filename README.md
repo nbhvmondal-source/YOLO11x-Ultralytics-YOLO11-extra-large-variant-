@@ -224,7 +224,7 @@ YOLO11x-Ultralytics-YOLO11-extra-large-variant/
 
 **Anubhav Mondal**
 
-Geospatial Analytics | GIS | Remote Sensing |
+Urban & Regional Planner | Geospatial Analytics | GIS | Remote Sensing |
 Deep Learning | Computer Vision
 
 GitHub: YOUR_GITHUB_LINK

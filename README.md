@@ -75,13 +75,23 @@ YOLO11 detection documentation.*
 
 ![Object Detection](assets/detection-demo.jpg)
 
-### 2. Model Validation
-
-![Aerial Detection](assets/aerial-detection.jpg)
-
 ### 3. Video Demonstration
 
 [▶ Watch the YOLO11x Demonstration](YOUR_VIDEO_LINK)
+
+## Model Evaluation & Visual Results
+
+### 1. Input Images vs. Ground Truth vs. YOLO11x Predictions
+
+![YOLO11x Predictions](assets/detection-demo.jpg)
+
+### 2. YOLO11x- Validation Graph
+
+![Validation Graph](assets/detection-demo.jpg)
+
+### 3. YOLO11x- Confusion Matrix
+
+![Confusion Matrix](assets/detection-demo.jpg)
 
 *Replace the example images and video link with
 your actual model outputs.*

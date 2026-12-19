@@ -121,11 +121,7 @@ The benchmark above describes the stock model. This project runs it with differe
 
 ### 2. Demonstration
 
-![Demonstration]
-
-https://github.com/user-attachments/assets/4b78f856-ae0d-4992-95d2-3234e1562b58
-
-
+https://github.com/user-attachments/assets/1d60185d-24ce-48a9-8577-c67d78c167c1
 
 ## Model Evaluation & Visual Results
 

@@ -119,6 +119,10 @@ The benchmark above describes the stock model. This project runs it with differe
 
 ![Object Detection](assets/images/heatmaps_video.png)
 
+### 2. Demonstration
+
+![Demonstration](assets/images/vehicle_cout_outout_trim2.mp4)
+
 ## Model Evaluation & Visual Results
 
 ### 1. Input Images vs. Ground Truth vs. YOLO11x Predictions

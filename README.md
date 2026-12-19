@@ -83,15 +83,15 @@ YOLO11 detection documentation.*
 
 ### 1. Input Images vs. Ground Truth vs. YOLO11x Predictions
 
-![YOLO11x Predictions](assets/detection-demo.jpg)
+![YOLO11x Predictions](assets/images/3_input_groundtruth_predicted_r2.png)
 
 ### 2. YOLO11x- Validation Graph
 
-![Validation Graph](assets/detection-demo.jpg)
+![Validation Graph](assets/images/2_validation_graphs.png)
 
 ### 3. YOLO11x- Confusion Matrix
 
-![Confusion Matrix](assets/detection-demo.jpg)
+![Confusion Matrix](assets/images/1_confusion_matrix.png)
 
 *Replace the example images and video link with
 your actual model outputs.*

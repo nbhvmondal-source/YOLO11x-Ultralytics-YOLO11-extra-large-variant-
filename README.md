@@ -188,19 +188,21 @@ validated performance on every dataset.
 ```text
 YOLO11x-Ultralytics-YOLO11-extra-large-variant/
 │
-├── assets/
-│   ├── detection-demo.jpg
-│   ├── aerial-detection.jpg
-│   └── training-results.png
+├── assets/images
+│   ├── 1_confusion_matrix.png
+│   ├── 2_validation_graphs.png
+│   ├── 3_input_groundtruth_predicted_r2.png
+│   ├── counted_vehicles_016.png
+│   ├── counted_vehicles_026.png
+│   ├── counted_vehicles_036.png
+│   └── heatmaps_video.png
 │
-├── notebooks/
-│   └── YOLO11x_demo.ipynb
+├── assets/videos
+│   └── vehicle_count_output - Trim2.mp4
 │
-├── weights/
-│   └── README.md
 │
 ├── README.md
-└── requirements.txt
+└── Vehicle_Detection_YOLO11x.ipynb
 ```
 
 ---

@@ -77,7 +77,7 @@ YOLO11 detection documentation.*
 
 ### 3. Video Demonstration
 
-[▶ Watch YOLO11x Detection Demo](assets/videos/yolo11x-demo.mp4)
+[▶ Watch YOLO11x Detection Demo](./assets/videos/detection-demo.mp4)
 
 ## Model Evaluation & Visual Results
 

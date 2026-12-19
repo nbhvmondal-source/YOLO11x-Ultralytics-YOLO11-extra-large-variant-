@@ -121,7 +121,11 @@ The benchmark above describes the stock model. This project runs it with differe
 
 ### 2. Demonstration
 
-![Demonstration](assets/images/vehicle_count_output_trim3.mp4)
+![Demonstration]
+
+https://github.com/user-attachments/assets/4b78f856-ae0d-4992-95d2-3234e1562b58
+
+
 
 ## Model Evaluation & Visual Results
 

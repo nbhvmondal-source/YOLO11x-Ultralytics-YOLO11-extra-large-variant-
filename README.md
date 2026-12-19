@@ -75,7 +75,7 @@ YOLO11 detection documentation.*
 
 ![Object Detection](assets/detection-demo.jpg)
 
-### 2. Detection on Aerial / Satellite Imagery
+### 2. Model Validation
 
 ![Aerial Detection](assets/aerial-detection.jpg)
 

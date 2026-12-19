@@ -77,7 +77,7 @@ YOLO11 detection documentation.*
 
 ### 3. Video Demonstration
 
-[▶ Watch the YOLO11x Demonstration](YOUR_VIDEO_LINK)
+[▶ Watch the YOLO11x Demonstration](assets/videos/vehicle_count_output - Trim2.mp4)
 
 ## Model Evaluation & Visual Results
 

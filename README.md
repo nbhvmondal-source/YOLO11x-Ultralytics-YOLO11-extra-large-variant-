@@ -8,7 +8,6 @@
 **High-Capacity Deep Learning for Advanced Object Detection**
 
 [![Ultralytics](https://img.shields.io/badge/Framework-Ultralytics-blue)]
-(https://docs.ultralytics.com/)
 ![Python](https://img.shields.io/badge/Python-3.8%2B-blue)
 ![PyTorch](https://img.shields.io/badge/Framework-PyTorch-red)
 ![Model](https://img.shields.io/badge/Model-YOLO11x-green)
